@@ -5,6 +5,8 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from prompts import system_prompt
+from functions.call_function import available_functions
 
 
 
@@ -28,6 +30,7 @@ def main():
     response = client.models.generate_content(
                 model='gemini-2.5-flash',
                 contents=messages,
+                config=types.GenerateContentConfig(tools=[available_functions], system_instruction=system_prompt)
                 )
     
     #Response handling and print
@@ -38,8 +41,12 @@ def main():
         print("Prompt tokens:", response.usage_metadata.prompt_token_count)
         print("Response tokens:", response.usage_metadata.candidates_token_count)
     
-    print("Response:")
-    print(response.text)
 
+    if response.function_calls:
+        for func in response.function_calls:
+            print(f"Calling function: {func.name}({func.args})")
+    else:
+        print("Response:")
+        print(response.text)
 if __name__ == "__main__":
     main()
